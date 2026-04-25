@@ -15,6 +15,7 @@ Scaffold is a local-first IntelliJ IDEA plugin for project planning workflows. I
 - Backlog sync from ready-to-code markdown task files
 - Prompt generation for planning and implementation
 - Settings for folder, templates, and output mode (Editor / Clipboard / Both)
+- Explicit interaction contract in `docs/interaction-contract.md`
 
 ## Build and Run
 
@@ -33,6 +34,14 @@ Scaffold is a local-first IntelliJ IDEA plugin for project planning workflows. I
 4. Create revisions when you need updates.
 5. Keep tasks in ready-to-code markdown files and sync backlog.
 6. Generate task/code prompts from Scaffold actions.
+
+Prompt templates support path placeholders:
+
+- `{{knowledgeBaseIndexPath}}`
+- `{{prdIndexPath}}`
+- `{{designIndexPath}}`
+- `{{engineeringPlanIndexPath}}`
+- `{{readyToBuildPath}}`
 
 ## Workspace Layout
 

@@ -11,6 +11,7 @@
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="Scaffold"
                     anchor="right"
+                    icon="/media/scaffold.svg"
                     factoryClass="com.scaffold.plugin.ui.ScaffoldToolWindowFactory"
                     canCloseContents="false"/>
         <projectService serviceImplementation="com.scaffold.plugin.services.ScaffoldProjectService"/>

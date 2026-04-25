@@ -2,6 +2,7 @@ package com.scaffold.plugin.services
 
 import com.intellij.openapi.project.Project
 import com.scaffold.plugin.domain.Section
+import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
@@ -20,7 +21,20 @@ class ScaffoldPaths(private val project: Project, private val settings: Scaffold
 
     fun sectionIndex(section: Section): Path? = sectionDir(section)?.resolve("index.md")
 
-    fun sectionOverview(section: Section): Path? = sectionDir(section)?.resolve("overview.md")
-
     fun backlogFile(): Path? = sectionDir(Section.READY_TO_BUILD)?.resolve("backlog.md")
+
+    fun isInitialized(): Boolean {
+        val root = scaffoldRoot() ?: return false
+        return Files.exists(root.resolve("sections")) && Files.exists(root.resolve(".states"))
+    }
+
+    fun toProjectRelative(path: Path?): String {
+        val target = path ?: return ""
+        val root = projectRoot() ?: return target.toString().replace('\\', '/')
+        return if (target.startsWith(root)) {
+            root.relativize(target).toString().replace('\\', '/')
+        } else {
+            target.toString().replace('\\', '/')
+        }
+    }
 }

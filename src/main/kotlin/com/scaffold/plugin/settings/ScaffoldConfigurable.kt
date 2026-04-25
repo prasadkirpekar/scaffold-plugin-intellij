@@ -1,11 +1,15 @@
 package com.scaffold.plugin.settings
 
 import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.options.ConfigurationException
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.Messages
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.scaffold.plugin.domain.OutputMode
+import com.scaffold.plugin.services.ScaffoldPaths
 import com.scaffold.plugin.services.ScaffoldSettingsState
+import java.nio.file.Files
 import java.awt.BorderLayout
 import java.awt.GridLayout
 import javax.swing.JComboBox
@@ -16,6 +20,7 @@ import javax.swing.JScrollPane
 
 class ScaffoldConfigurable(private val project: Project) : Configurable {
     private val settings = ScaffoldSettingsState.getInstance(project)
+    private val tokenRegex = Regex("\\{\\{[^}]+}}")
 
     private val dataFolderField = JBTextField()
     private val taskTemplateArea = JBTextArea(8, 80)
@@ -66,12 +71,36 @@ class ScaffoldConfigurable(private val project: Project) : Configurable {
     }
 
     override fun apply() {
+        val dataFolder = dataFolderField.text.trim()
+        if (dataFolder.isBlank()) {
+            throw ConfigurationException("Data folder cannot be empty.")
+        }
+
         settings.update {
-            it.dataFolder = dataFolderField.text.trim().ifBlank { ".scaffold" }
+            it.dataFolder = dataFolder
             it.taskPlanTemplate = taskTemplateArea.text
             it.taskPlanOutputMode = taskModeCombo.selectedItem as String
             it.codeTemplate = codeTemplateArea.text
             it.codeOutputMode = codeModeCombo.selectedItem as String
+        }
+
+        val paths = ScaffoldPaths(project, settings)
+        val scaffoldRoot = paths.scaffoldRoot()
+        if (scaffoldRoot == null || !Files.exists(scaffoldRoot)) {
+            Messages.showWarningDialog(
+                project,
+                "New data folder will be created on initialization.",
+                "Scaffold Settings",
+            )
+        }
+
+        val unknownTokens = findUnknownTokens(taskTemplateArea.text) + findUnknownTokens(codeTemplateArea.text)
+        if (unknownTokens.isNotEmpty()) {
+            Messages.showWarningDialog(
+                project,
+                "Unknown template tokens will be left unchanged.",
+                "Scaffold Settings",
+            )
         }
     }
 
@@ -82,5 +111,16 @@ class ScaffoldConfigurable(private val project: Project) : Configurable {
         taskModeCombo.selectedItem = snapshot.taskPlanOutputMode
         codeTemplateArea.text = snapshot.codeTemplate
         codeModeCombo.selectedItem = snapshot.codeOutputMode
+    }
+
+    private fun findUnknownTokens(template: String): Set<String> {
+        val known = setOf(
+            "{{knowledgeBaseIndexPath}}",
+            "{{prdIndexPath}}",
+            "{{designIndexPath}}",
+            "{{engineeringPlanIndexPath}}",
+            "{{readyToBuildPath}}",
+        )
+        return tokenRegex.findAll(template).map { it.value }.filter { !known.contains(it) }.toSet()
     }
 }

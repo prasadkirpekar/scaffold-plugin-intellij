@@ -6,17 +6,40 @@ import com.intellij.openapi.project.Project
 import com.intellij.testFramework.LightVirtualFile
 import com.scaffold.plugin.domain.OutputMode
 import com.scaffold.plugin.domain.Section
-import java.awt.datatransfer.StringSelection
 import java.nio.file.Files
+import java.awt.datatransfer.StringSelection
 
 class PromptService(
     private val project: Project,
     private val paths: ScaffoldPaths,
     private val settings: ScaffoldSettingsState,
 ) {
+    private val requiredTokens = setOf(
+        "{{knowledgeBaseIndexPath}}",
+        "{{prdIndexPath}}",
+        "{{designIndexPath}}",
+        "{{engineeringPlanIndexPath}}",
+        "{{readyToBuildPath}}",
+    )
+
     fun generateTaskPlanPrompt(): String = render(settings.snapshot().taskPlanTemplate)
 
     fun generateCodePrompt(): String = render(settings.snapshot().codeTemplate)
+
+    fun missingPromptInputs(): List<String> {
+        val checks = listOf(
+            "knowledge base index" to paths.sectionIndex(Section.KNOWLEDGE_BASE),
+            "prd index" to paths.sectionIndex(Section.PRD),
+            "design index" to paths.sectionIndex(Section.DESIGN),
+            "engineering plan index" to paths.sectionIndex(Section.ENGINEERING_PLAN),
+            "ready-to-code folder" to paths.sectionDir(Section.READY_TO_BUILD),
+        )
+
+        return checks.filter { (_, path) -> path == null || !Files.exists(path) }
+            .map { it.first }
+    }
+
+    fun knownTokens(): Set<String> = requiredTokens
 
     fun emit(content: String, mode: OutputMode) {
         if (mode == OutputMode.CLIPBOARD || mode == OutputMode.BOTH) {
@@ -30,13 +53,17 @@ class PromptService(
     }
 
     private fun render(template: String): String {
+        val missing = missingPromptInputs()
+        if (missing.isNotEmpty()) {
+            throw IllegalStateException("Missing required scaffold artifacts: ${missing.joinToString(", ")}")
+        }
+
         val replacements = mapOf(
-            "{{knowledge_base_index}}" to readFile(paths.sectionIndex(Section.KNOWLEDGE_BASE)),
-            "{{prd_index}}" to readFile(paths.sectionIndex(Section.PRD)),
-            "{{design_index}}" to readFile(paths.sectionIndex(Section.DESIGN)),
-            "{{engineering_plan_index}}" to readFile(paths.sectionIndex(Section.ENGINEERING_PLAN)),
-            "{{backlog}}" to readFile(paths.backlogFile()),
-            "{{task_files}}" to readTaskFiles(),
+            "{{knowledgeBaseIndexPath}}" to paths.toProjectRelative(paths.sectionIndex(Section.KNOWLEDGE_BASE)),
+            "{{prdIndexPath}}" to paths.toProjectRelative(paths.sectionIndex(Section.PRD)),
+            "{{designIndexPath}}" to paths.toProjectRelative(paths.sectionIndex(Section.DESIGN)),
+            "{{engineeringPlanIndexPath}}" to paths.toProjectRelative(paths.sectionIndex(Section.ENGINEERING_PLAN)),
+            "{{readyToBuildPath}}" to paths.toProjectRelative(paths.sectionDir(Section.READY_TO_BUILD)),
         )
 
         var output = template
@@ -44,31 +71,5 @@ class PromptService(
             output = output.replace(key, value)
         }
         return output
-    }
-
-    private fun readTaskFiles(): String {
-        val dir = paths.sectionDir(Section.READY_TO_BUILD) ?: return ""
-        if (!Files.exists(dir)) {
-            return ""
-        }
-
-        return Files.list(dir).use { stream ->
-            stream.filter { Files.isRegularFile(it) }
-                .filter { it.fileName.toString().endsWith(".md") }
-                .filter { it.fileName.toString() != "index.md" && it.fileName.toString() != "backlog.md" }
-                .sorted(compareBy { it.fileName.toString() })
-                .map { path ->
-                    "## ${path.fileName}\n" + Files.readString(path)
-                }
-                .toList()
-                .joinToString("\n\n")
-        }
-    }
-
-    private fun readFile(path: java.nio.file.Path?): String {
-        if (path == null || !Files.exists(path)) {
-            return ""
-        }
-        return Files.readString(path)
     }
 }

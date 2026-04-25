@@ -9,15 +9,25 @@ class BacklogSyncServiceTest {
         val existing = """
 # Task Backlog
 
-- [x] done item
-- [ ] pending item
+- [x] [done.md] done item
+- [ ] [pending.md] pending item
 """.trimIndent()
 
-        val tasks = listOf("done item", "pending item", "new item")
+        val tasks = listOf(
+            BacklogSyncService.TaskEntry("done.md", "done item"),
+            BacklogSyncService.TaskEntry("pending.md", "pending item"),
+            BacklogSyncService.TaskEntry("new.md", "new item"),
+        )
         val merged = BacklogSyncService.renderBacklog(tasks, existing)
 
-        assertTrue(merged.contains("- [x] done item"))
-        assertTrue(merged.contains("- [ ] pending item"))
-        assertTrue(merged.contains("- [ ] new item"))
+        assertTrue(merged.contains("- [x] [done.md] done item"))
+        assertTrue(merged.contains("- [ ] [pending.md] pending item"))
+        assertTrue(merged.contains("- [ ] [new.md] new item"))
+    }
+
+    @Test
+    fun `empty tasks render no tasks marker`() {
+        val rendered = BacklogSyncService.renderBacklog(emptyList(), emptyMap())
+        assertTrue(rendered.contains("_No tasks yet._"))
     }
 }

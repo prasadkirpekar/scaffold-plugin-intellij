@@ -2,37 +2,58 @@ package com.scaffold.plugin.actions
 
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.DumbAwareAction
-import com.scaffold.plugin.domain.FileStatus
+import com.intellij.openapi.ui.Messages
+import com.scaffold.plugin.domain.Section
 import com.scaffold.plugin.util.Notifications
 
 class FinalizeFileAction : DumbAwareAction("Finalize File") {
+    override fun update(e: AnActionEvent) {
+        val project = ActionSupport.project(e)
+        if (project == null) {
+            e.presentation.isEnabled = false
+            return
+        }
+        val context = ActionSupport.selectedContext(e, project)
+        val gate = ActionSupport.gateFinalize(ActionSupport.service(project), context)
+        e.presentation.isEnabled = gate.enabled
+        e.presentation.description = gate.reason ?: "Finalize selected Scaffold file"
+    }
+
     override fun actionPerformed(e: AnActionEvent) {
         val project = ActionSupport.project(e) ?: return
         val context = ActionSupport.selectedContext(e, project)
-        if (context == null) {
-            Notifications.warn(project, "Select a scaffold section file to finalize.")
+        val service = ActionSupport.service(project)
+        val gate = ActionSupport.gateFinalize(service, context)
+        if (!gate.enabled) {
+            Notifications.warn(project, gate.reason ?: "Unable to finalize file")
             return
         }
 
-        val service = ActionSupport.service(project)
-        if (!service.canAccess(context.section)) {
-            Notifications.warn(project, "Section ${context.section.label} is locked.")
-            return
-        }
-        if (!service.validateExtension(context.section, context.fileName)) {
-            Notifications.warn(project, "File type is not allowed in ${context.section.label}.")
-            return
-        }
-        if (service.status(context.section, context.fileName) == FileStatus.finalized) {
-            Notifications.warn(project, "File is already finalized.")
+        val selected = context!!
+        val confirm = Messages.showYesNoDialog(
+            project,
+            "Finalize file '${selected.fileName}'? This marks the current version as read-only in workflow.",
+            "Finalize File",
+            "Finalize",
+            "Cancel",
+            null,
+        )
+        if (confirm != Messages.YES) {
             return
         }
 
         runCatching {
-            service.finalizeFile(context.section, context.fileName)
-            Notifications.info(project, "${context.fileName} finalized.")
+            val before = service.sectionProgress()
+            service.finalizeFile(selected.section, selected.fileName)
+            val after = service.sectionProgress()
+            Notifications.info(project, "File finalized: ${selected.fileName}")
+
+            val next = Section.entries.getOrNull(selected.section.ordinal + 1)
+            if (next != null && !before.isAccessible(next) && after.isAccessible(next)) {
+                Notifications.info(project, "${next.label} is now unlocked.")
+            }
         }.onFailure { ex ->
-            Notifications.error(project, "Failed to finalize file: ${ex.message}")
+            Notifications.error(project, "Failed to finalize file '${selected.fileName}' in ${selected.section.label}: ${ex.message}")
         }
     }
 }

@@ -24,6 +24,10 @@ intellij {
 }
 
 tasks {
+    named("buildSearchableOptions") {
+        enabled = false
+    }
+
     withType<Test> {
         useJUnitPlatform()
     }

@@ -9,8 +9,8 @@ import com.scaffold.plugin.util.Notifications
 class MarkTaskDoneAction : DumbAwareAction("Mark Task Done") {
     override fun actionPerformed(e: AnActionEvent) {
         val project = ActionSupport.project(e) ?: return
-        val taskText = Messages.showInputDialog(project, "Task text to mark done", "Mark Task Done", null)
-        if (taskText.isNullOrBlank()) {
+        val taskId = Messages.showInputDialog(project, "Task ID (for example: auth/login-task.md)", "Mark Task Done", null)
+        if (taskId.isNullOrBlank()) {
             return
         }
 
@@ -31,14 +31,14 @@ class MarkTaskDoneAction : DumbAwareAction("Mark Task Done") {
             else -> BacklogSyncService.MarkSource.BOTH
         }
 
-        val changed = runCatching { ActionSupport.service(project).markTaskDone(taskText.trim(), source) }
+        val changed = runCatching { ActionSupport.service(project).markTaskDone(taskId.trim(), source) }
             .onFailure { ex -> Notifications.error(project, "Failed to mark task done: ${ex.message}") }
             .getOrDefault(false)
 
         if (changed) {
-            Notifications.info(project, "Task marked done.")
+            Notifications.info(project, "Task marked done: ${taskId.trim()}")
         } else {
-            Notifications.warn(project, "No matching task found.")
+            Notifications.warn(project, "Task not found in backlog.")
         }
     }
 }

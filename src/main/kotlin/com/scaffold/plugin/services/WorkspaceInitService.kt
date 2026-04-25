@@ -17,10 +17,6 @@ class WorkspaceInitService(
             val sectionDir = paths.sectionDir(section) ?: return@forEach
             Files.createDirectories(sectionDir)
 
-            val overview = paths.sectionOverview(section) ?: return@forEach
-            if (!Files.exists(overview)) {
-                Files.writeString(overview, "# ${section.label} Overview\n\n")
-            }
 
             val index = paths.sectionIndex(section) ?: return@forEach
             if (!Files.exists(index)) {
