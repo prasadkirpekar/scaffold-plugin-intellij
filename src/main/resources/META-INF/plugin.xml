@@ -1,0 +1,40 @@
+<idea-plugin>
+    <id>com.scaffold.plugin</id>
+    <name>Scaffold</name>
+    <vendor email="support@example.com" url="https://example.com">Scaffold</vendor>
+    <description><![CDATA[
+        Local-first planning workflow plugin managing .scaffold sections, states, and prompts.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Scaffold"
+                    anchor="right"
+                    factoryClass="com.scaffold.plugin.ui.ScaffoldToolWindowFactory"
+                    canCloseContents="false"/>
+        <projectService serviceImplementation="com.scaffold.plugin.services.ScaffoldProjectService"/>
+        <projectService serviceImplementation="com.scaffold.plugin.services.ScaffoldSettingsState"/>
+        <notificationGroup id="Scaffold Notifications" displayType="BALLOON" isLogByDefault="true"/>
+        <projectConfigurable instance="com.scaffold.plugin.settings.ScaffoldConfigurable"
+                             id="preferences.scaffold"
+                             displayName="Scaffold"/>
+    </extensions>
+
+    <actions>
+        <group id="Scaffold.ActionGroup" text="Scaffold" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="Scaffold.InitializeWorkspace" class="com.scaffold.plugin.actions.InitializeWorkspaceAction" text="Scaffold Initialize Workspace"/>
+            <action id="Scaffold.FinalizeFile" class="com.scaffold.plugin.actions.FinalizeFileAction" text="Finalize File"/>
+            <action id="Scaffold.CreateRevision" class="com.scaffold.plugin.actions.CreateRevisionAction" text="Create Revision"/>
+            <action id="Scaffold.MarkTaskDone" class="com.scaffold.plugin.actions.MarkTaskDoneAction" text="Mark Task Done"/>
+            <separator/>
+            <action id="Scaffold.GenerateTaskPlanPrompt" class="com.scaffold.plugin.actions.GenerateTaskPlanPromptAction" text="Generate Task Plan Prompt"/>
+            <action id="Scaffold.GenerateCodePrompt" class="com.scaffold.plugin.actions.GenerateCodePromptAction" text="Generate Code Prompt"/>
+            <separator/>
+            <action id="Scaffold.Rename" class="com.scaffold.plugin.actions.RenameScaffoldFileAction" text="Rename"/>
+            <action id="Scaffold.Delete" class="com.scaffold.plugin.actions.DeleteScaffoldFileAction" text="Delete"/>
+            <action id="Scaffold.Refresh" class="com.scaffold.plugin.actions.RefreshScaffoldViewAction" text="Refresh"/>
+        </group>
+    </actions>
+</idea-plugin>
